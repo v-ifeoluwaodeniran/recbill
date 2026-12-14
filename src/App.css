@@ -49,6 +49,25 @@ body {
   backdrop-filter: blur(8px);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.view-nav {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.view-nav button {
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -103,6 +122,18 @@ h1 {
   display: grid;
   gap: 1rem;
   grid-template-columns: 1fr;
+}
+
+.mobile-editor-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.mobile-editor-tabs button {
+  border-radius: 999px;
+  padding: 0.45rem 0.4rem;
+  font-size: 0.8rem;
 }
 
 .panel {
@@ -278,6 +309,15 @@ textarea {
   color: #17384f;
 }
 
+.payment-hint {
+  margin: 0;
+  color: #155784;
+  background: #eaf5ff;
+  border: 1px solid #b7d4ee;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+}
+
 .required-mark {
   color: #b31212;
   font-weight: 800;
@@ -331,6 +371,42 @@ textarea {
   border: 1px solid #9ec2db;
   border-radius: 10px;
   background: #fff;
+}
+
+.dashboard-cards {
+  display: none;
+  gap: 0.6rem;
+}
+
+.dashboard-card {
+  border: 1px solid #9ec2db;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f8fcff, #edf7ff);
+  padding: 0.7rem;
+}
+
+.dashboard-card p {
+  margin: 0.22rem 0;
+}
+
+.dashboard-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.dashboard-card-actions {
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.55rem;
+}
+
+.dashboard-card-actions button {
+  padding: 0.42rem 0.35rem;
+  font-size: 0.8rem;
 }
 
 tbody tr {
@@ -555,6 +631,12 @@ th {
     align-items: flex-start;
   }
 
+  .topbar-right,
+  .view-nav {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   .brand-logo {
     width: clamp(150px, 55vw, 240px);
   }
@@ -571,6 +653,23 @@ th {
   .summary-grid,
   .filters-grid {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-cards {
+    display: grid;
+  }
+
+  .table-wrap {
+    display: none;
+  }
+
+  .mobile-editor-tabs {
+    position: sticky;
+    top: 0.25rem;
+    z-index: 3;
+    background: rgba(20, 15, 45, 0.35);
+    padding: 0.35rem;
+    border-radius: 12px;
   }
 
   .payment-presets {
@@ -598,6 +697,10 @@ th {
     flex-wrap: wrap;
     gap: 0.35rem;
     min-width: 190px;
+  }
+
+  .dashboard-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

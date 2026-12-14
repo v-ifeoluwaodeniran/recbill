@@ -72,6 +72,13 @@ function App() {
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [paymentReference, setPaymentReference] = useState('')
   const [paymentIntent, setPaymentIntent] = useState<'deposit' | 'full' | null>(null)
+  const [mobileEditorSection, setMobileEditorSection] = useState<
+    'business' | 'invoice' | 'payment' | 'preview'
+  >('invoice')
+  const [isPhoneViewport, setIsPhoneViewport] = useState(() =>
+    window.matchMedia('(max-width: 700px)').matches,
+  )
+  const [activeView, setActiveView] = useState<'invoice' | 'dashboard'>('invoice')
   const [formError, setFormError] = useState<string | null>(null)
   const [lineDrafts, setLineDrafts] = useState<Record<string, { quantity?: string; amount?: string }>>({})
   const [printTarget, setPrintTarget] = useState<
@@ -126,6 +133,18 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 700px)')
+    const onChange = (event: MediaQueryListEvent) => {
+      setIsPhoneViewport(event.matches)
+    }
+
+    mediaQuery.addEventListener('change', onChange)
+    return () => {
+      mediaQuery.removeEventListener('change', onChange)
+    }
+  }, [])
+
   const activeInvoice = useMemo(() => {
     return (
       state.invoices.find((invoice) => invoice.id === state.activeInvoiceId) ||
@@ -136,6 +155,9 @@ function App() {
   const totals = useMemo(() => {
     return calculateInvoiceTotals(activeInvoice)
   }, [activeInvoice])
+
+  const enteredPaymentMinor = parseMinorUnitsFromInput(paymentAmountInput)
+  const projectedBalanceDueMinor = Math.max(0, totals.balanceDueMinor - enteredPaymentMinor)
 
   const getSuggestedPaymentAmount = (
     balanceDueMinor: number,
@@ -179,10 +201,12 @@ function App() {
       }
     })
 
-    const updatedActiveInvoice =
-      nextInvoices.find((invoice) => invoice.id === activeInvoice.id) || activeInvoice
-    const updatedTotals = calculateInvoiceTotals(updatedActiveInvoice)
-    setPaymentAmountInput(getSuggestedPaymentAmount(updatedTotals.balanceDueMinor, paymentIntent))
+    if (paymentIntent === 'full') {
+      const updatedActiveInvoice =
+        nextInvoices.find((invoice) => invoice.id === activeInvoice.id) || activeInvoice
+      const updatedTotals = calculateInvoiceTotals(updatedActiveInvoice)
+      setPaymentAmountInput(getSuggestedPaymentAmount(updatedTotals.balanceDueMinor, paymentIntent))
+    }
 
     const next = { ...state, invoices: nextInvoices }
     void updateAndSave(next)
@@ -524,6 +548,8 @@ function App() {
   }
 
   const openInvoiceForEditing = (invoiceId: string): void => {
+    setActiveView('invoice')
+    setMobileEditorSection('invoice')
     setState((prev) => ({ ...prev, activeInvoiceId: invoiceId }))
     window.setTimeout(() => {
       document.getElementById('invoice-editor')?.scrollIntoView({
@@ -536,13 +562,13 @@ function App() {
   const setPaymentPreset = (preset: 'deposit' | 'full'): void => {
     setPaymentIntent(preset)
     setFormError(null)
-    setPaymentAmountInput(getSuggestedPaymentAmount(totals.balanceDueMinor, preset))
-  }
+    if (preset === 'full') {
+      setPaymentAmountInput(getSuggestedPaymentAmount(totals.balanceDueMinor, preset))
+      return
+    }
 
-  const paymentAmountDisplay =
-    paymentAmountInput.trim().length > 0
-      ? paymentAmountInput
-      : getSuggestedPaymentAmount(totals.balanceDueMinor, paymentIntent)
+    setPaymentAmountInput('')
+  }
 
   return (
     <main className="layout theme-tech-neon">
@@ -564,8 +590,26 @@ function App() {
             }}
           />
         </div>
-        <div className="status-pill" aria-live="polite">
-          {isSaving ? 'Saving...' : 'Saved in this browser only'}
+        <div className="topbar-right">
+          <nav className="view-nav" aria-label="Page sections">
+            <button
+              type="button"
+              className={activeView === 'invoice' ? 'secondary active-choice' : 'secondary'}
+              onClick={() => setActiveView('invoice')}
+            >
+              Invoice
+            </button>
+            <button
+              type="button"
+              className={activeView === 'dashboard' ? 'secondary active-choice' : 'secondary'}
+              onClick={() => setActiveView('dashboard')}
+            >
+              Dashboard
+            </button>
+          </nav>
+          <div className="status-pill" aria-live="polite">
+            {isSaving ? 'Saving...' : 'Saved in this browser only'}
+          </div>
         </div>
       </header>
 
@@ -586,53 +630,111 @@ function App() {
       {saveError ? <p className="error-text">{saveError}</p> : null}
       {formError ? <p className="error-text">{formError}</p> : null}
 
-      <section className="workspace">
-        <form id="invoice-editor" className="panel" onSubmit={(event) => event.preventDefault()}>
-          <h2>Business Profile</h2>
+      {activeView === 'invoice' ? (
+        <section className="workspace">
+          {isPhoneViewport ? (
+            <nav className="mobile-editor-tabs" aria-label="Invoice editor sections">
+              <button
+                type="button"
+                className={mobileEditorSection === 'business' ? 'secondary active-choice' : 'secondary'}
+                onClick={() => setMobileEditorSection('business')}
+              >
+                Business
+              </button>
+              <button
+                type="button"
+                className={mobileEditorSection === 'invoice' ? 'secondary active-choice' : 'secondary'}
+                onClick={() => setMobileEditorSection('invoice')}
+              >
+                Invoice
+              </button>
+              <button
+                type="button"
+                className={mobileEditorSection === 'payment' ? 'secondary active-choice' : 'secondary'}
+                onClick={() => setMobileEditorSection('payment')}
+              >
+                Payment
+              </button>
+              <button
+                type="button"
+                className={mobileEditorSection === 'preview' ? 'secondary active-choice' : 'secondary'}
+                onClick={() => setMobileEditorSection('preview')}
+              >
+                Preview
+              </button>
+            </nav>
+          ) : null}
 
-          <label>
-            Business Name <span className="required-mark">*</span>
-            <input
-              value={state.business.name}
-              onChange={(event) => updateBusinessField('name', event.target.value)}
-              maxLength={200}
-              required
-            />
-          </label>
+          <form id="invoice-editor" className="panel" onSubmit={(event) => event.preventDefault()}>
+            {isPhoneViewport && mobileEditorSection !== 'business' ? null : (
+              <>
+                <h2>Business Profile</h2>
 
-          <label>
-            Business Email
-            <input
-              value={state.business.email}
-              onChange={(event) => updateBusinessField('email', event.target.value)}
-              maxLength={200}
-            />
-          </label>
+            <label>
+              Business Name <span className="required-mark">*</span>
+              <input
+                value={state.business.name}
+                onChange={(event) => updateBusinessField('name', event.target.value)}
+                maxLength={200}
+                required
+              />
+            </label>
 
-          <label>
-            Currency
-            <select
-              value={state.business.currency}
-              onChange={(event) => {
-                const currency = clampCurrency(event.target.value)
-                void updateAndSave({
-                  ...state,
-                  business: sanitizeBusinessProfile({ ...state.business, currency }),
-                  invoices: state.invoices.map((invoice) =>
-                    sanitizeInvoiceRecord({ ...invoice, currency }),
-                  ),
-                })
-              }}
-            >
-              {ISO_4217_ALLOW_LIST.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label>
+              Business Email
+              <input
+                value={state.business.email}
+                onChange={(event) => updateBusinessField('email', event.target.value)}
+                maxLength={200}
+              />
+            </label>
 
-          <h2 className="section-heading">Invoices</h2>
+            <label>
+              Account Name
+              <input
+                value={state.business.accountName}
+                onChange={(event) => updateBusinessField('accountName', event.target.value)}
+                maxLength={200}
+              />
+            </label>
+
+            <label>
+              Account Number
+              <input
+                value={state.business.accountNumber}
+                onChange={(event) => updateBusinessField('accountNumber', event.target.value)}
+                maxLength={64}
+              />
+            </label>
+
+                <label>
+                  Currency
+                  <select
+                    value={state.business.currency}
+                    onChange={(event) => {
+                      const currency = clampCurrency(event.target.value)
+                      void updateAndSave({
+                        ...state,
+                        business: sanitizeBusinessProfile({ ...state.business, currency }),
+                        invoices: state.invoices.map((invoice) =>
+                          sanitizeInvoiceRecord({ ...invoice, currency }),
+                        ),
+                      })
+                    }}
+                  >
+                    {ISO_4217_ALLOW_LIST.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+
+            {isPhoneViewport && mobileEditorSection !== 'invoice' ? null : (
+              <>
+                <h2 className="section-heading">Invoices</h2>
 
           <div className="form-actions">
             <button type="button" onClick={createInvoice}>
@@ -760,8 +862,13 @@ function App() {
             />
           </label>
 
-          <h3>Record Payment</h3>
-          <div className="payment-presets">
+                </>
+              )}
+
+              {isPhoneViewport && mobileEditorSection !== 'payment' ? null : (
+                <>
+                  <h3>Record Payment</h3>
+            <div className="payment-presets">
             <button
               type="button"
               className={paymentIntent === 'deposit' ? 'secondary active-choice' : 'secondary'}
@@ -776,21 +883,21 @@ function App() {
             >
               Full Payment
             </button>
-            <p>
-              Balance due: <strong>{formatMoney(totals.balanceDueMinor, activeInvoice.currency)}</strong>
-            </p>
-          </div>
-          <div className="payment-grid">
-            <label>
-              Amount
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={paymentAmountDisplay}
-                onChange={(event) => setPaymentAmountInput(event.target.value)}
-              />
-            </label>
+              <p>
+                Balance due: <strong>{formatMoney(totals.balanceDueMinor, activeInvoice.currency)}</strong>
+              </p>
+            </div>
+            <div className="payment-grid">
+              <label>
+                {paymentIntent === 'deposit' ? 'Amount Deposited' : 'Amount'}
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={paymentAmountInput}
+                  onChange={(event) => setPaymentAmountInput(event.target.value)}
+                />
+              </label>
             <label>
               Date
               <input
@@ -820,28 +927,47 @@ function App() {
                 maxLength={200}
               />
             </label>
-          </div>
-          <button type="button" onClick={recordPayment}>
-            Record Payment + Receipt
-          </button>
-        </form>
+            </div>
+            {paymentIntent === 'deposit' ? (
+              <p className="payment-hint">
+                After this deposit, balance due will be{' '}
+                <strong>{formatMoney(projectedBalanceDueMinor, activeInvoice.currency)}</strong>
+              </p>
+            ) : null}
+                <button type="button" onClick={recordPayment}>
+                  Record Payment + Receipt
+                </button>
+              </>
+            )}
+          </form>
 
-        <aside className="panel preview">
-          <h2>Preview</h2>
-          <p>
-            <strong>From:</strong> {state.business.name || 'Business name'}
-          </p>
-          <p>
-            <strong>To:</strong> {activeInvoice.customerName || 'Customer name'}
-          </p>
-          <p>
-            <strong>Invoice:</strong> {activeInvoice.number}
-          </p>
-          <p>
-            <strong>Status:</strong> {getInvoiceStatus(activeInvoice)}
-          </p>
+          {isPhoneViewport && mobileEditorSection !== 'preview' ? null : (
+            <aside className="panel preview">
+            <h2>Preview</h2>
+            <p>
+              <strong>From:</strong> {state.business.name || 'Business name'}
+            </p>
+            {state.business.accountName.trim().length > 0 ? (
+              <p>
+                <strong>Account Name:</strong> {state.business.accountName}
+              </p>
+            ) : null}
+            {state.business.accountNumber.trim().length > 0 ? (
+              <p>
+                <strong>Account Number:</strong> {state.business.accountNumber}
+              </p>
+            ) : null}
+            <p>
+              <strong>To:</strong> {activeInvoice.customerName || 'Customer name'}
+            </p>
+            <p>
+              <strong>Invoice:</strong> {activeInvoice.number}
+            </p>
+            <p>
+              <strong>Status:</strong> {getInvoiceStatus(activeInvoice)}
+            </p>
 
-          <div className="totals">
+            <div className="totals">
             <div>
               <span>Subtotal</span>
               <strong>{formatMoney(totals.subtotalMinor, activeInvoice.currency)}</strong>
@@ -858,15 +984,24 @@ function App() {
               <span>Total</span>
               <strong>{formatMoney(totals.totalMinor, activeInvoice.currency)}</strong>
             </div>
-            <div>
-              <span>Balance Due</span>
-              <strong>{formatMoney(totals.balanceDueMinor, activeInvoice.currency)}</strong>
+              <div>
+                <span>Balance Due</span>
+                <strong>{formatMoney(totals.balanceDueMinor, activeInvoice.currency)}</strong>
+              </div>
+              {paymentIntent === 'deposit' ? (
+                <div>
+                  <span>Balance Due After Deposit</span>
+                  <strong>{formatMoney(projectedBalanceDueMinor, activeInvoice.currency)}</strong>
+                </div>
+              ) : null}
             </div>
-          </div>
-        </aside>
-      </section>
+            </aside>
+          )}
+        </section>
+      ) : null}
 
-      <section className="dashboard panel">
+      {activeView === 'dashboard' ? (
+        <section className="dashboard panel">
         <h2>Dashboard</h2>
         <div className="filters-grid">
           <input
@@ -890,6 +1025,46 @@ function App() {
         </div>
 
         <h3>Invoices</h3>
+        {isPhoneViewport ? (
+          <div className="dashboard-cards" aria-label="Invoice cards">
+            {filteredInvoices.map((invoice) => {
+              const invoiceTotals = calculateInvoiceTotals(invoice)
+              return (
+                <article key={invoice.id} className="dashboard-card">
+                  <div className="dashboard-card-head">
+                    <strong>{invoice.number}</strong>
+                    <span className={getInvoiceStatus(invoice) === 'Paid' ? 'tag paid' : 'tag partial'}>
+                      {getInvoiceStatus(invoice)}
+                    </span>
+                  </div>
+                  <p><strong>Customer:</strong> {invoice.customerName || 'N/A'}</p>
+                  <p><strong>Issue Date:</strong> {invoice.issueDate}</p>
+                  <p><strong>Total:</strong> {formatMoney(invoiceTotals.totalMinor, invoice.currency)}</p>
+                  <p><strong>Balance:</strong> {formatMoney(invoiceTotals.balanceDueMinor, invoice.currency)}</p>
+                  <div className="dashboard-card-actions">
+                    <button type="button" onClick={() => openInvoiceForEditing(invoice.id)}>
+                      Open/Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => startPrint({ kind: 'invoice', id: invoice.id })}
+                    >
+                      PDF
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => deleteInvoiceById(invoice.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        ) : null}
         <div className="table-wrap">
           <table>
             <thead>
@@ -948,6 +1123,40 @@ function App() {
         </p>
 
         <h3>Receipts</h3>
+        {isPhoneViewport ? (
+          <div className="dashboard-cards" aria-label="Receipt cards">
+            {state.receipts.map((receipt) => (
+              <article key={receipt.id} className="dashboard-card">
+                <div className="dashboard-card-head">
+                  <strong>{receipt.number}</strong>
+                  <span className={receipt.remainingBalanceMinor <= 0 ? 'tag paid' : 'tag partial'}>
+                    {receipt.remainingBalanceMinor <= 0 ? 'PAID' : 'PARTIAL'}
+                  </span>
+                </div>
+                <p><strong>Invoice:</strong> {receipt.invoiceNumber}</p>
+                <p><strong>Date:</strong> {receipt.paymentDate}</p>
+                <p><strong>Paid:</strong> {formatMoney(receipt.paidAmountMinor, receipt.currency)}</p>
+                <p><strong>Balance Left:</strong> {formatMoney(receipt.remainingBalanceMinor, receipt.currency)}</p>
+                <div className="dashboard-card-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => startPrint({ kind: 'receipt', id: receipt.id })}
+                  >
+                    Save PDF
+                  </button>
+                  <button
+                    type="button"
+                    className="danger"
+                    onClick={() => deleteReceiptById(receipt.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : null}
         <div className="table-wrap">
           <table>
             <thead>
@@ -1013,13 +1222,20 @@ function App() {
             </p>
           </article>
         ) : null}
-      </section>
+        </section>
+      ) : null}
 
       <section className="print-sheet" aria-hidden="true">
         {printableInvoice ? (
           <article>
             <h1>Invoice {printableInvoice.number}</h1>
             <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
+            {state.business.accountName.trim().length > 0 ? (
+              <p><strong>Account Name:</strong> {state.business.accountName}</p>
+            ) : null}
+            {state.business.accountNumber.trim().length > 0 ? (
+              <p><strong>Account Number:</strong> {state.business.accountNumber}</p>
+            ) : null}
             <p><strong>Customer:</strong> {printableInvoice.customerName || 'Customer'}</p>
             <p><strong>Issue Date:</strong> {printableInvoice.issueDate}</p>
             <p><strong>Due Date:</strong> {printableInvoice.dueDate}</p>
@@ -1067,6 +1283,12 @@ function App() {
             <p><strong>Payment Method:</strong> {printableReceipt.paymentMethod}</p>
             <p><strong>Reference:</strong> {printableReceipt.reference || '-'}</p>
             <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
+            {state.business.accountName.trim().length > 0 ? (
+              <p><strong>Account Name:</strong> {state.business.accountName}</p>
+            ) : null}
+            {state.business.accountNumber.trim().length > 0 ? (
+              <p><strong>Account Number:</strong> {state.business.accountNumber}</p>
+            ) : null}
             <p><strong>Customer:</strong> {printableReceiptInvoice?.customerName || 'Customer'}</p>
 
             <div className="print-totals">
