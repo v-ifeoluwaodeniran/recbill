@@ -590,6 +590,20 @@ function App() {
     return calculateInvoiceTotals(printableInvoice)
   }, [printableInvoice])
 
+  const printableInvoicePaidMinor = useMemo(() => {
+    if (!printableInvoice || !printableInvoiceTotals) {
+      return 0
+    }
+    return Math.max(0, Math.min(printableInvoice.amountPaidMinor, printableInvoiceTotals.totalMinor))
+  }, [printableInvoice, printableInvoiceTotals])
+
+  const printableInvoiceBalanceDueMinor = useMemo(() => {
+    if (!printableInvoiceTotals) {
+      return 0
+    }
+    return Math.max(0, printableInvoiceTotals.totalMinor - printableInvoicePaidMinor)
+  }, [printableInvoiceTotals, printableInvoicePaidMinor])
+
   const startPrint = (target: { kind: 'invoice'; id: string } | { kind: 'receipt'; id: string }) => {
     setPrintTarget(target)
     window.setTimeout(() => {
@@ -1024,7 +1038,7 @@ function App() {
                 </button>
               ) : null}
               <button type="button" className="secondary" onClick={() => startPrint({ kind: 'invoice', id: activeInvoice.id })}>
-                Save Invoice PDF
+                Generate Invoice Receipt
               </button>
               <button type="button" onClick={createInvoice}>
                 New Invoice
@@ -1434,12 +1448,10 @@ function App() {
             </table>
 
             <div className="print-totals">
-              <p><strong>Subtotal:</strong> {formatMoney(printableInvoiceTotals.subtotalMinor, printableInvoice.currency)}</p>
-              <p><strong>Discount:</strong> {formatMoney(printableInvoiceTotals.discountMinor, printableInvoice.currency)}</p>
-              <p><strong>Tax:</strong> {formatMoney(printableInvoiceTotals.taxMinor, printableInvoice.currency)}</p>
+              <p><strong>Subtotal:</strong> {formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</p>
               <p><strong>Total:</strong> {formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</p>
-              <p><strong>Paid:</strong> {formatMoney(printableInvoice.amountPaidMinor, printableInvoice.currency)}</p>
-              <p><strong>Balance:</strong> {formatMoney(printableInvoiceTotals.balanceDueMinor, printableInvoice.currency)}</p>
+              <p><strong>Paid:</strong> {formatMoney(printableInvoicePaidMinor, printableInvoice.currency)}</p>
+              <p><strong>Balance Due:</strong> {formatMoney(printableInvoiceBalanceDueMinor, printableInvoice.currency)}</p>
             </div>
           </article>
         ) : null}
