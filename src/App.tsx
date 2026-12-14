@@ -77,8 +77,15 @@ interface FinalizedReceiptInfo {
 }
 
 const sanitizeFilenameToken = (value: string): string => {
-  const cleaned = value
-    .replace(/[<>:"/\\|?*\x00-\x1F]/g, ' ')
+  const withoutControlChars = Array.from(value)
+    .map((char) => {
+      const code = char.charCodeAt(0)
+      return code < 32 ? ' ' : char
+    })
+    .join('')
+
+  const cleaned = withoutControlChars
+    .replace(/[<>:"/\\|?*]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 
