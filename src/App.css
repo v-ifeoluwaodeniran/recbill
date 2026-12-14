@@ -239,6 +239,19 @@ textarea {
   gap: 0.6rem;
 }
 
+.invoice-totals-inline {
+  border: 1px solid #9ec2db;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8fcff, #edf7ff);
+  padding: 0.7rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.invoice-totals-inline p {
+  margin: 0;
+}
+
 .form-actions {
   display: flex;
   gap: 0.5rem;

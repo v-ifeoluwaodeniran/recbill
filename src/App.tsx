@@ -3,9 +3,11 @@ import './App.css'
 import { DEFAULT_BUSINESS_PROFILE, ISO_4217_ALLOW_LIST } from './config'
 import { appDb } from './lib/db'
 import {
+  calculatePaymentSummary,
   calculateInvoiceTotals,
   formatMoney,
   parseMinorUnitsFromInput,
+  validatePaymentEntry,
 } from './lib/money'
 import {
   clampCurrency,
@@ -175,15 +177,9 @@ function App() {
   }, [activeInvoice])
 
   const enteredPaymentMinor = parseMinorUnitsFromInput(paymentAmountInput)
-  const projectedBalanceDueMinor = Math.max(0, totals.balanceDueMinor - enteredPaymentMinor)
-
-  const getSuggestedPaymentAmount = (
-    balanceDueMinor: number,
-    intent: 'deposit' | 'full' | null,
-  ): string => {
-    const divisor = intent === 'deposit' ? 200 : 100
-    return (balanceDueMinor / divisor).toFixed(2)
-  }
+  const paymentSummary = useMemo(() => {
+    return calculatePaymentSummary(activeInvoice, enteredPaymentMinor)
+  }, [activeInvoice, enteredPaymentMinor])
 
   const updateAndSave = async (next: AppState): Promise<void> => {
     setState(next)
@@ -222,8 +218,8 @@ function App() {
     if (paymentIntent === 'full') {
       const updatedActiveInvoice =
         nextInvoices.find((invoice) => invoice.id === activeInvoice.id) || activeInvoice
-      const updatedTotals = calculateInvoiceTotals(updatedActiveInvoice)
-      setPaymentAmountInput(getSuggestedPaymentAmount(updatedTotals.balanceDueMinor, paymentIntent))
+      const fullOutstandingMinor = calculatePaymentSummary(updatedActiveInvoice, 0).outstandingMinor
+      setPaymentAmountInput((fullOutstandingMinor / 100).toFixed(2))
     }
 
     const next = { ...state, invoices: nextInvoices }
@@ -456,11 +452,13 @@ function App() {
       return
     }
 
-    const amountMinor = parseMinorUnitsFromInput(paymentAmountInput)
-    if (amountMinor <= 0) {
-      setFormError('Payment amount must be greater than zero.')
+    const validationError = validatePaymentEntry(paymentIntent, paymentSummary)
+    if (validationError) {
+      setFormError(validationError)
       return
     }
+
+    const amountMinor = paymentSummary.enteredMinor
 
     const payment: PaymentRecord = {
       id: crypto.randomUUID(),
@@ -470,17 +468,13 @@ function App() {
       reference: paymentReference.slice(0, 200),
     }
 
-    const invoiceTotals = calculateInvoiceTotals(activeInvoice)
-    const paidSoFar = activeInvoice.amountPaidMinor + amountMinor
-    const cumulativePaidMinor = Math.min(paidSoFar, invoiceTotals.totalMinor)
-    const remainingBalanceMinor = Math.max(0, invoiceTotals.totalMinor - cumulativePaidMinor)
     setPendingReceipt({
       invoiceId: activeInvoice.id,
       invoiceNumber: activeInvoice.number,
       currency: activeInvoice.currency,
       payment,
-      cumulativePaidMinor,
-      remainingBalanceMinor,
+      cumulativePaidMinor: paymentSummary.nextPaidMinor,
+      remainingBalanceMinor: paymentSummary.nextBalanceMinor,
     })
 
     setMobileEditorSection('receipt')
@@ -522,6 +516,7 @@ function App() {
         ...invoice,
         amountPaidMinor: pendingReceipt.cumulativePaidMinor,
         payments: [...invoice.payments, pendingReceipt.payment],
+        manualStatus: pendingReceipt.remainingBalanceMinor <= 0 ? 'Sent' : invoice.manualStatus,
         updatedAt: nowIso(),
       })
     })
@@ -588,6 +583,13 @@ function App() {
     return state.invoices.find((invoice) => invoice.id === printableReceipt.invoiceId) || null
   }, [printableReceipt, state.invoices])
 
+  const printableInvoiceTotals = useMemo(() => {
+    if (!printableInvoice) {
+      return null
+    }
+    return calculateInvoiceTotals(printableInvoice)
+  }, [printableInvoice])
+
   const startPrint = (target: { kind: 'invoice'; id: string } | { kind: 'receipt'; id: string }) => {
     setPrintTarget(target)
     window.setTimeout(() => {
@@ -611,7 +613,8 @@ function App() {
     setPaymentIntent(preset)
     setFormError(null)
     if (preset === 'full') {
-      setPaymentAmountInput((totals.balanceDueMinor / 100).toFixed(2))
+      const fullOutstandingMinor = calculatePaymentSummary(activeInvoice, 0).outstandingMinor
+      setPaymentAmountInput((fullOutstandingMinor / 100).toFixed(2))
       return
     }
 
@@ -792,13 +795,6 @@ function App() {
                     <button
                       type="button"
                       className="secondary"
-                      onClick={() => setActiveView('dashboard')}
-                    >
-                      Back: Dashboard
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary"
                       onClick={() => setMobileEditorSection('invoice')}
                     >
                       Next: Invoice
@@ -899,6 +895,24 @@ function App() {
             ))}
           </datalist>
 
+          <div className="invoice-totals-inline" aria-live="polite">
+            <p>
+              Subtotal: <strong>{formatMoney(totals.subtotalMinor, activeInvoice.currency)}</strong>
+            </p>
+            <p>
+              Discount: <strong>{formatMoney(totals.discountMinor, activeInvoice.currency)}</strong>
+            </p>
+            <p>
+              Tax: <strong>{formatMoney(totals.taxMinor, activeInvoice.currency)}</strong>
+            </p>
+            <p>
+              Shipping/Charges: <strong>{formatMoney(activeInvoice.shippingMinor, activeInvoice.currency)}</strong>
+            </p>
+            <p>
+              Final Amount Due: <strong>{formatMoney(totals.totalMinor, activeInvoice.currency)}</strong>
+            </p>
+          </div>
+
             {isPhoneViewport ? (
               <div className="flow-actions">
                 <button
@@ -939,7 +953,15 @@ function App() {
                 Full Payment
               </button>
               <p>
-                Balance due: <strong>{formatMoney(totals.balanceDueMinor, activeInvoice.currency)}</strong>
+                Balance due:{' '}
+                <strong>
+                  {formatMoney(
+                    paymentIntent === 'deposit'
+                      ? paymentSummary.nextBalanceMinor
+                      : paymentSummary.outstandingMinor,
+                    activeInvoice.currency,
+                  )}
+                </strong>
               </p>
             </div>
             <div className="payment-grid">
@@ -983,19 +1005,17 @@ function App() {
                 />
               </label>
             </div>
-            {paymentIntent === 'deposit' ? (
-              <p className="payment-hint">
-                After this deposit, balance due will be{' '}
-                <strong>{formatMoney(projectedBalanceDueMinor, activeInvoice.currency)}</strong>
-              </p>
-            ) : null}
-
             <div className="form-actions bottom-actions">
               {paymentIntent === 'full' ? (
                 <button
                   type="button"
                   className="secondary"
                   onClick={() => {
+                    const validationError = validatePaymentEntry('full', paymentSummary)
+                    if (validationError) {
+                      setFormError(validationError)
+                      return
+                    }
                     updateInvoiceRecord((invoice) => ({ ...invoice, manualStatus: 'Sent' }))
                     createPendingReceipt()
                   }}
@@ -1030,6 +1050,15 @@ function App() {
                   type="button"
                   className="secondary"
                   onClick={() => {
+                    if (!paymentIntent) {
+                      setFormError('Pick either Deposit or Full Payment before recording payment.')
+                      return
+                    }
+                    const validationError = validatePaymentEntry(paymentIntent, paymentSummary)
+                    if (validationError) {
+                      setFormError(validationError)
+                      return
+                    }
                     updateInvoiceRecord((invoice) => ({ ...invoice, manualStatus: 'Sent' }))
                     if (!pendingReceipt) {
                       createPendingReceipt()
@@ -1051,6 +1080,8 @@ function App() {
                 {pendingReceipt ? (
                   <div className="receipt-draft">
                     <p><strong>Subtotal:</strong> {formatMoney(totals.subtotalMinor, activeInvoice.currency)}</p>
+                    <p><strong>Discount:</strong> {formatMoney(totals.discountMinor, activeInvoice.currency)}</p>
+                    <p><strong>Tax:</strong> {formatMoney(totals.taxMinor, activeInvoice.currency)}</p>
                     <p><strong>Total:</strong> {formatMoney(totals.totalMinor, activeInvoice.currency)}</p>
                     <p><strong>Invoice:</strong> {pendingReceipt.invoiceNumber}</p>
                     <p><strong>Date:</strong> {pendingReceipt.payment.paymentDate}</p>
@@ -1117,6 +1148,14 @@ function App() {
                   <strong>{formatMoney(totals.subtotalMinor, activeInvoice.currency)}</strong>
                 </div>
                 <div>
+                  <span>Discount</span>
+                  <strong>{formatMoney(totals.discountMinor, activeInvoice.currency)}</strong>
+                </div>
+                <div>
+                  <span>Tax</span>
+                  <strong>{formatMoney(totals.taxMinor, activeInvoice.currency)}</strong>
+                </div>
+                <div>
                   <span>Total</span>
                   <strong>{formatMoney(totals.totalMinor, activeInvoice.currency)}</strong>
                 </div>
@@ -1124,12 +1163,6 @@ function App() {
                   <span>Balance Due</span>
                   <strong>{formatMoney(totals.balanceDueMinor, activeInvoice.currency)}</strong>
                 </div>
-                {paymentIntent === 'deposit' ? (
-                  <div>
-                    <span>Balance Due After Deposit</span>
-                    <strong>{formatMoney(projectedBalanceDueMinor, activeInvoice.currency)}</strong>
-                  </div>
-                ) : null}
               </div>
             </aside>
           ) : null}
@@ -1362,7 +1395,7 @@ function App() {
       ) : null}
 
       <section className="print-sheet" aria-hidden="true">
-        {printableInvoice ? (
+        {printableInvoice && printableInvoiceTotals ? (
           <article>
             <h1>Invoice {printableInvoice.number}</h1>
             <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
@@ -1401,10 +1434,12 @@ function App() {
             </table>
 
             <div className="print-totals">
-              <p><strong>Subtotal:</strong> {formatMoney(calculateInvoiceTotals(printableInvoice).subtotalMinor, printableInvoice.currency)}</p>
-              <p><strong>Total:</strong> {formatMoney(calculateInvoiceTotals(printableInvoice).totalMinor, printableInvoice.currency)}</p>
+              <p><strong>Subtotal:</strong> {formatMoney(printableInvoiceTotals.subtotalMinor, printableInvoice.currency)}</p>
+              <p><strong>Discount:</strong> {formatMoney(printableInvoiceTotals.discountMinor, printableInvoice.currency)}</p>
+              <p><strong>Tax:</strong> {formatMoney(printableInvoiceTotals.taxMinor, printableInvoice.currency)}</p>
+              <p><strong>Total:</strong> {formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</p>
               <p><strong>Paid:</strong> {formatMoney(printableInvoice.amountPaidMinor, printableInvoice.currency)}</p>
-              <p><strong>Balance:</strong> {formatMoney(calculateInvoiceTotals(printableInvoice).balanceDueMinor, printableInvoice.currency)}</p>
+              <p><strong>Balance:</strong> {formatMoney(printableInvoiceTotals.balanceDueMinor, printableInvoice.currency)}</p>
             </div>
           </article>
         ) : null}
