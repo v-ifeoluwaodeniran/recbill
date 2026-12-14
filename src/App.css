@@ -835,6 +835,13 @@ th {
     page-break-after: auto;
   }
 
+  .print-receipt {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    max-height: 255mm;
+    overflow: hidden;
+  }
+
   .print-document h1 {
     font-family: 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
     font-size: 25px;
@@ -878,11 +885,20 @@ th {
     margin-bottom: 0.65rem;
   }
 
+  .print-receipt .print-meta-grid {
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+  }
+
   .print-meta-card {
     border: 1px solid var(--line);
     border-radius: 11px;
     padding: 0.58rem 0.66rem;
     background: #fbfdff;
+  }
+
+  .print-receipt .print-meta-card {
+    padding: 0.42rem 0.48rem;
   }
 
   .print-lines-table {
@@ -903,6 +919,16 @@ th {
 
   .print-totals p strong {
     font-variant-numeric: tabular-nums;
+  }
+
+  .print-receipt .print-totals {
+    margin-top: 0.55rem;
+    padding: 0.55rem 0.65rem;
+    gap: 0.26rem;
+  }
+
+  .print-receipt .print-totals p {
+    font-size: 12.7px;
   }
 
   .print-totals p:last-child {
@@ -932,6 +958,20 @@ th {
     letter-spacing: 0.05em;
   }
 
+  .print-receipt .print-receipt-header {
+    margin-bottom: 0.48rem;
+    padding-bottom: 0.38rem;
+  }
+
+  .print-receipt .print-receipt-header h1 {
+    font-size: 21px;
+  }
+
+  .print-receipt p {
+    margin: 0.12rem 0;
+    line-height: 1.28;
+  }
+
   @page {
     margin: 10mm;
   }
@@ -959,6 +999,10 @@ th {
       gap: 0.5rem;
     }
 
+    .print-receipt .print-meta-grid {
+      gap: 0.38rem;
+    }
+
     .print-lines-table th,
     .print-lines-table td {
       font-size: 12.3px;
@@ -968,6 +1012,15 @@ th {
     .print-totals p:last-child span,
     .print-totals p:last-child strong {
       font-size: 14.1px;
+    }
+
+    .print-receipt .print-totals {
+      margin-top: 0.46rem;
+      padding: 0.5rem 0.55rem;
+    }
+
+    .print-receipt .print-totals p {
+      font-size: 12.2px;
     }
   }
 }

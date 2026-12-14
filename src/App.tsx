@@ -70,6 +70,26 @@ interface PendingReceiptDraft {
   remainingBalanceMinor: number
 }
 
+interface FinalizedReceiptInfo {
+  id: string
+  number: string
+  customerName: string
+}
+
+const sanitizeFilenameToken = (value: string): string => {
+  const cleaned = value
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  const compact = cleaned.replace(/[^A-Za-z0-9]/g, '')
+  return compact || 'Unknown'
+}
+
+const makeReceiptPrintTitle = (receiptNumber: string, customerName: string): string => {
+  return `${sanitizeFilenameToken(receiptNumber)}_${sanitizeFilenameToken(customerName)}`
+}
+
 function App() {
   const baseUrl = import.meta.env.BASE_URL
   const logoCandidates = [
@@ -480,7 +500,7 @@ function App() {
     setMobileEditorSection('receipt')
   }
 
-  const finalizeReceipt = (): string | null => {
+  const finalizeReceipt = (): FinalizedReceiptInfo | null => {
     if (!pendingReceipt) {
       setFormError('Create a payment draft in the Invoice tab first.')
       return null
@@ -521,6 +541,9 @@ function App() {
       })
     })
 
+    const receiptInvoice =
+      state.invoices.find((invoice) => invoice.id === pendingReceipt.invoiceId) || null
+
     const next = {
       ...state,
       invoices: nextInvoices,
@@ -533,15 +556,22 @@ function App() {
     setPendingReceipt(null)
     setMobileEditorSection('payment')
     void updateAndSave(next)
-    return receipt.id
+    return {
+      id: receipt.id,
+      number: receipt.number,
+      customerName: receiptInvoice?.customerName || 'Customer',
+    }
   }
 
   const saveReceiptPdf = (): void => {
-    const receiptId = finalizeReceipt()
-    if (!receiptId) {
+    const receipt = finalizeReceipt()
+    if (!receipt) {
       return
     }
-    startPrint({ kind: 'receipt', id: receiptId })
+    startPrint(
+      { kind: 'receipt', id: receipt.id },
+      makeReceiptPrintTitle(receipt.number, receipt.customerName),
+    )
   }
 
   const filteredInvoices = useMemo(() => {
@@ -641,10 +671,22 @@ function App() {
     printableInvoicePaidMinor,
   ])
 
-  const startPrint = (target: { kind: 'invoice'; id: string } | { kind: 'receipt'; id: string }) => {
+  const startPrint = (
+    target: { kind: 'invoice'; id: string } | { kind: 'receipt'; id: string },
+    printTitle?: string,
+  ) => {
     setPrintTarget(target)
+    const previousTitle = document.title
+    if (printTitle && printTitle.trim().length > 0) {
+      document.title = printTitle
+    }
     window.setTimeout(() => {
       window.print()
+      if (printTitle && printTitle.trim().length > 0) {
+        window.setTimeout(() => {
+          document.title = previousTitle
+        }, 200)
+      }
     }, 80)
   }
 
