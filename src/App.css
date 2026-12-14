@@ -245,6 +245,35 @@ textarea {
   flex-wrap: wrap;
 }
 
+.bottom-actions {
+  margin-top: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed #9ec2db;
+}
+
+.receipt-draft {
+  border: 1px solid #9ec2db;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8fcff, #edf7ff);
+  padding: 0.7rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.receipt-draft p {
+  margin: 0;
+}
+
+.flow-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.flow-actions button {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
 .line-items-head {
   display: flex;
   align-items: center;

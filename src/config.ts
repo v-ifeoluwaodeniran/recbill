@@ -16,6 +16,7 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   name: '',
   address: '',
   email: '',
+  bankName: '',
   accountName: '',
   accountNumber: '',
   phone: '',

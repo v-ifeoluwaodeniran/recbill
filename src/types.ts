@@ -11,6 +11,7 @@ export interface BusinessProfile {
   name: string
   address: string
   email: string
+  bankName: string
   accountName: string
   accountNumber: string
   phone: string

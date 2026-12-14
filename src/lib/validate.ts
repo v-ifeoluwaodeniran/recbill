@@ -97,6 +97,7 @@ export const sanitizeBusinessProfile = (
     name: toSafeStringPreserveWhitespace(business?.name, 200),
     address: toSafeString(business?.address, 500),
     email: toSafeString(business?.email, 200),
+    bankName: toSafeStringPreserveWhitespace(business?.bankName, 200),
     accountName: toSafeStringPreserveWhitespace(business?.accountName, 200),
     accountNumber: toSafeString(business?.accountNumber, 64),
     phone: toSafeString(business?.phone, 200),
