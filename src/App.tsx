@@ -590,19 +590,56 @@ function App() {
     return calculateInvoiceTotals(printableInvoice)
   }, [printableInvoice])
 
+  const printableInvoiceLiveSummary = useMemo(() => {
+    if (!printableInvoice || !printTarget || printTarget.kind !== 'invoice') {
+      return null
+    }
+
+    const isActiveInvoice = printableInvoice.id === activeInvoice.id
+    const hasDraftPayment = paymentIntent !== null && enteredPaymentMinor > 0
+    if (!isActiveInvoice || !hasDraftPayment) {
+      return null
+    }
+
+    return calculatePaymentSummary(printableInvoice, enteredPaymentMinor)
+  }, [
+    printableInvoice,
+    printTarget,
+    activeInvoice.id,
+    paymentIntent,
+    enteredPaymentMinor,
+  ])
+
   const printableInvoicePaidMinor = useMemo(() => {
-    if (!printableInvoice || !printableInvoiceTotals) {
+    if (!printableInvoiceTotals) {
       return 0
     }
+
+    if (printableInvoiceLiveSummary) {
+      return printableInvoiceLiveSummary.nextPaidMinor
+    }
+
+    if (!printableInvoice) {
+      return 0
+    }
+
     return Math.max(0, Math.min(printableInvoice.amountPaidMinor, printableInvoiceTotals.totalMinor))
-  }, [printableInvoice, printableInvoiceTotals])
+  }, [printableInvoice, printableInvoiceTotals, printableInvoiceLiveSummary])
 
   const printableInvoiceBalanceDueMinor = useMemo(() => {
+    if (printableInvoiceLiveSummary) {
+      return printableInvoiceLiveSummary.nextBalanceMinor
+    }
+
     if (!printableInvoiceTotals) {
       return 0
     }
     return Math.max(0, printableInvoiceTotals.totalMinor - printableInvoicePaidMinor)
-  }, [printableInvoiceTotals, printableInvoicePaidMinor])
+  }, [
+    printableInvoiceLiveSummary,
+    printableInvoiceTotals,
+    printableInvoicePaidMinor,
+  ])
 
   const startPrint = (target: { kind: 'invoice'; id: string } | { kind: 'receipt'; id: string }) => {
     setPrintTarget(target)
