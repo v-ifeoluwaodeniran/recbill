@@ -1,3 +1,19 @@
+:root {
+  --surface: #f5f8fc;
+  --panel: #ffffff;
+  --ink: #1d2733;
+  --muted: #647284;
+  --line: #d7e1ea;
+  --brand: #1368a7;
+  --brand-soft: #e8f4ff;
+}
+
+html,
+body {
+  font-family: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+}
+
 .layout {
   width: min(1120px, 100% - 2rem);
   margin: 1rem auto 2rem;
@@ -32,9 +48,9 @@
 
 body {
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(124, 103, 255, 0.26), transparent 55%),
-    radial-gradient(900px 500px at 110% 20%, rgba(83, 65, 245, 0.24), transparent 50%),
-    linear-gradient(160deg, #140f2d, #1b1540 45%, #111432);
+    radial-gradient(1200px 560px at 12% -15%, rgba(18, 123, 194, 0.2), transparent 58%),
+    radial-gradient(860px 480px at 98% 8%, rgba(42, 167, 127, 0.17), transparent 52%),
+    linear-gradient(155deg, #0d1b2b, #13263a 44%, #0e2234);
 }
 
 .topbar {
@@ -137,14 +153,14 @@ h1 {
 }
 
 .panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(245, 251, 255, 0.97));
-  border: 1px solid #8db7d4;
-  border-radius: 14px;
-  padding: 1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 251, 255, 0.98));
+  border: 1px solid #b8d2e6;
+  border-radius: 16px;
+  padding: 1.05rem;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.85rem;
   box-shadow:
-    0 20px 30px rgba(3, 18, 30, 0.25),
+    0 16px 30px rgba(6, 27, 44, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   animation: panelRise 420ms ease both;
 }
@@ -163,7 +179,10 @@ h1 {
 
 .panel h2,
 .panel h3 {
-  margin: 0.25rem 0;
+  margin: 0.2rem 0;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .section-heading {
@@ -174,27 +193,35 @@ h1 {
 
 label {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.32rem;
   font-weight: 600;
+  color: #233447;
 }
 
 input,
 select,
 textarea,
 button {
-  border: 1px solid #7ca9c6;
-  border-radius: 10px;
-  padding: 0.6rem 0.75rem;
-  background: linear-gradient(180deg, #ffffff, #f6fbff);
-  box-shadow: inset 0 1px 2px rgba(6, 31, 49, 0.08);
+  border: 1px solid #b8cddd;
+  border-radius: 11px;
+  padding: 0.62rem 0.76rem;
+  background: #fff;
+  box-shadow: inset 0 1px 1px rgba(8, 24, 38, 0.05);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(19, 104, 167, 0.2);
+  border-color: #3a8bc5;
 }
 
 button {
   cursor: pointer;
-  background: linear-gradient(180deg, #2f9fe0, #1d6da0 55%, #13547f);
+  background: linear-gradient(180deg, #1f88cf, #1368a7 55%, #105887);
   color: #fff;
-  border-color: #12608f;
-  box-shadow: 0 8px 14px rgba(9, 52, 79, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  border-color: #0e5f95;
+  box-shadow: 0 8px 14px rgba(8, 45, 70, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.38);
   transform: translateY(0);
   transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
 }
@@ -211,9 +238,9 @@ button:active {
 }
 
 button.secondary {
-  background: linear-gradient(180deg, #ffffff, #e9f5ff);
-  color: #155784;
-  border-color: #2c7db3;
+  background: linear-gradient(180deg, #ffffff, #eef6fd);
+  color: #1d5f8e;
+  border-color: #8ab8d9;
 }
 
 button.secondary:hover {
@@ -265,12 +292,12 @@ textarea {
 }
 
 .receipt-draft {
-  border: 1px solid #9ec2db;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #f8fcff, #edf7ff);
-  padding: 0.7rem;
+  border: 1px solid #bfd4e4;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbfdff, #f1f8ff);
+  padding: 0.82rem;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.38rem;
 }
 
 .receipt-draft p {
@@ -313,6 +340,7 @@ textarea {
 
 .preview {
   align-content: start;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(247, 252, 255, 0.99));
 }
 
 .fraud-banner {
@@ -327,12 +355,19 @@ textarea {
 
 .totals {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.46rem;
 }
 
 .totals div {
   display: flex;
   justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px dashed #d2e1ec;
+  padding-bottom: 0.26rem;
+}
+
+.totals div span {
+  color: #5f7387;
 }
 
 .payment-grid {
@@ -412,8 +447,8 @@ textarea {
 
 .table-wrap {
   overflow: auto;
-  border: 1px solid #9ec2db;
-  border-radius: 10px;
+  border: 1px solid #bfd4e6;
+  border-radius: 12px;
   background: #fff;
 }
 
@@ -473,8 +508,8 @@ table {
 th,
 td {
   text-align: left;
-  padding: 0.6rem;
-  border-bottom: 1px solid #e1eaef;
+  padding: 0.64rem;
+  border-bottom: 1px solid #e7eef4;
   white-space: normal;
   vertical-align: top;
 }
@@ -650,12 +685,30 @@ td button + button {
 
 .print-totals {
   margin-top: 1rem;
-  border-top: 1px solid #d7d7d7;
-  padding-top: 0.6rem;
+  border: 1px solid #d7e1ea;
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 0.75rem 0.85rem;
+  display: grid;
+  gap: 0.35rem;
 }
 
 .print-totals p {
-  margin: 0.2rem 0;
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+
+.print-totals p span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.print-totals p strong {
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 th {
@@ -764,48 +817,97 @@ th {
 
   .print-sheet {
     display: block;
-    color: #000;
+    color: var(--ink);
     background: #fff;
   }
 
   .print-sheet article {
     page-break-after: always;
-    padding: 0.4in;
+    padding: 0.38in;
     width: 100%;
     box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: none;
   }
 
   .print-sheet article:last-child {
     page-break-after: auto;
   }
 
-  .print-sheet h1 {
-    font-size: 24px;
-    margin-bottom: 0.3rem;
+  .print-document h1 {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    font-size: 25px;
+    margin-bottom: 0;
+    letter-spacing: 0.015em;
   }
 
-  .print-sheet p {
-    margin: 0.15rem 0;
+  .print-document h2 {
+    margin: 0 0 0.32rem;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #5b6e80;
+    font-family: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   }
 
-  .print-sheet .print-receipt-header,
-  .print-sheet .print-receipt-header h1,
-  .print-sheet .print-receipt-header span,
-  .print-sheet p,
-  .print-sheet strong {
-    font-weight: 800;
+  .print-document p {
+    margin: 0.18rem 0;
+    line-height: 1.35;
+    font-size: 13px;
   }
 
-  .print-sheet table {
+  .print-doc-header,
+  .print-receipt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.65rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .print-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .print-meta-card {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 0.52rem 0.6rem;
+    background: #fbfdff;
+  }
+
+  .print-lines-table {
     margin-top: 0.6rem;
     width: 100%;
     border-collapse: collapse;
+    border-radius: 10px;
+    overflow: hidden;
   }
 
-  .print-sheet th,
-  .print-sheet td {
-    border: 1px solid #bbb;
-    padding: 0.35rem;
+  .print-lines-table th,
+  .print-lines-table td {
+    border: 1px solid #d8e3ec;
+    padding: 0.34rem 0.38rem;
     white-space: normal;
+    font-size: 12.5px;
+  }
+
+  .print-lines-table th {
+    background: #eef4fa;
+    color: #33475b;
+    font-weight: 700;
+  }
+
+  .stamp {
+    transform: rotate(-5deg);
+    padding: 0.18rem 0.55rem;
+    border-width: 1.5px;
+    font-size: 12px;
+    letter-spacing: 0.05em;
   }
 }

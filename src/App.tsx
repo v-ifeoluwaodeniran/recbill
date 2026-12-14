@@ -1447,23 +1447,35 @@ function App() {
 
       <section className="print-sheet" aria-hidden="true">
         {printableInvoice && printableInvoiceTotals ? (
-          <article>
-            <h1>Invoice {printableInvoice.number}</h1>
-            <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
-            {state.business.bankName.trim().length > 0 ? (
-              <p><strong>Bank Name:</strong> {state.business.bankName}</p>
-            ) : null}
-            {state.business.accountName.trim().length > 0 ? (
-              <p><strong>Account Name:</strong> {state.business.accountName}</p>
-            ) : null}
-            {state.business.accountNumber.trim().length > 0 ? (
-              <p><strong>Account Number:</strong> {state.business.accountNumber}</p>
-            ) : null}
-            <p><strong>Customer:</strong> {printableInvoice.customerName || 'Customer'}</p>
-            <p><strong>Issue Date:</strong> {printableInvoice.issueDate}</p>
-            <p><strong>Due Date:</strong> {printableInvoice.dueDate}</p>
+          <article className="print-document print-invoice">
+            <header className="print-doc-header">
+              <h1>Invoice {printableInvoice.number}</h1>
+            </header>
 
-            <table>
+            <section className="print-meta-grid">
+              <div className="print-meta-card">
+                <h2>From</h2>
+                <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
+                {state.business.bankName.trim().length > 0 ? (
+                  <p><strong>Bank Name:</strong> {state.business.bankName}</p>
+                ) : null}
+                {state.business.accountName.trim().length > 0 ? (
+                  <p><strong>Account Name:</strong> {state.business.accountName}</p>
+                ) : null}
+                {state.business.accountNumber.trim().length > 0 ? (
+                  <p><strong>Account Number:</strong> {state.business.accountNumber}</p>
+                ) : null}
+              </div>
+
+              <div className="print-meta-card">
+                <h2>Bill To</h2>
+                <p><strong>Customer:</strong> {printableInvoice.customerName || 'Customer'}</p>
+                <p><strong>Issue Date:</strong> {printableInvoice.issueDate}</p>
+                <p><strong>Due Date:</strong> {printableInvoice.dueDate}</p>
+              </div>
+            </section>
+
+            <table className="print-lines-table">
               <thead>
                 <tr>
                   <th>Description</th>
@@ -1485,42 +1497,52 @@ function App() {
             </table>
 
             <div className="print-totals">
-              <p><strong>Subtotal:</strong> {formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</p>
-              <p><strong>Total:</strong> {formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</p>
-              <p><strong>Paid:</strong> {formatMoney(printableInvoicePaidMinor, printableInvoice.currency)}</p>
-              <p><strong>Balance Due:</strong> {formatMoney(printableInvoiceBalanceDueMinor, printableInvoice.currency)}</p>
+              <p><span>Subtotal</span><strong>{formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</strong></p>
+              <p><span>Total</span><strong>{formatMoney(printableInvoiceTotals.totalMinor, printableInvoice.currency)}</strong></p>
+              <p><span>Paid</span><strong>{formatMoney(printableInvoicePaidMinor, printableInvoice.currency)}</strong></p>
+              <p><span>Balance Due</span><strong>{formatMoney(printableInvoiceBalanceDueMinor, printableInvoice.currency)}</strong></p>
             </div>
           </article>
         ) : null}
 
         {printableReceipt ? (
-          <article>
+          <article className="print-document print-receipt">
             <div className="print-receipt-header">
               <h1>Receipt {printableReceipt.number}</h1>
               <span className={printableReceipt.remainingBalanceMinor <= 0 ? 'stamp paid' : 'stamp partial'}>
                 {printableReceipt.remainingBalanceMinor <= 0 ? 'PAID' : 'PARTIAL'}
               </span>
             </div>
-            <p><strong>Linked Invoice:</strong> {printableReceipt.invoiceNumber}</p>
-            <p><strong>Payment Date:</strong> {printableReceipt.paymentDate}</p>
-            <p><strong>Payment Method:</strong> {printableReceipt.paymentMethod}</p>
-            <p><strong>Reference:</strong> {printableReceipt.reference || '-'}</p>
-            <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
-            {state.business.bankName.trim().length > 0 ? (
-              <p><strong>Bank Name:</strong> {state.business.bankName}</p>
-            ) : null}
-            {state.business.accountName.trim().length > 0 ? (
-              <p><strong>Account Name:</strong> {state.business.accountName}</p>
-            ) : null}
-            {state.business.accountNumber.trim().length > 0 ? (
-              <p><strong>Account Number:</strong> {state.business.accountNumber}</p>
-            ) : null}
-            <p><strong>Customer:</strong> {printableReceiptInvoice?.customerName || 'Customer'}</p>
+
+            <section className="print-meta-grid">
+              <div className="print-meta-card">
+                <h2>Receipt Details</h2>
+                <p><strong>Linked Invoice:</strong> {printableReceipt.invoiceNumber}</p>
+                <p><strong>Payment Date:</strong> {printableReceipt.paymentDate}</p>
+                <p><strong>Payment Method:</strong> {printableReceipt.paymentMethod}</p>
+                <p><strong>Reference:</strong> {printableReceipt.reference || '-'}</p>
+              </div>
+
+              <div className="print-meta-card">
+                <h2>Parties</h2>
+                <p><strong>Business:</strong> {state.business.name || 'Business'}</p>
+                {state.business.bankName.trim().length > 0 ? (
+                  <p><strong>Bank Name:</strong> {state.business.bankName}</p>
+                ) : null}
+                {state.business.accountName.trim().length > 0 ? (
+                  <p><strong>Account Name:</strong> {state.business.accountName}</p>
+                ) : null}
+                {state.business.accountNumber.trim().length > 0 ? (
+                  <p><strong>Account Number:</strong> {state.business.accountNumber}</p>
+                ) : null}
+                <p><strong>Customer:</strong> {printableReceiptInvoice?.customerName || 'Customer'}</p>
+              </div>
+            </section>
 
             <div className="print-totals">
-              <p><strong>Amount Paid:</strong> {formatMoney(printableReceipt.paidAmountMinor, printableReceipt.currency)}</p>
-              <p><strong>Cumulative Paid:</strong> {formatMoney(printableReceipt.cumulativePaidMinor, printableReceipt.currency)}</p>
-              <p><strong>Remaining Balance:</strong> {formatMoney(printableReceipt.remainingBalanceMinor, printableReceipt.currency)}</p>
+              <p><span>Amount Paid</span><strong>{formatMoney(printableReceipt.paidAmountMinor, printableReceipt.currency)}</strong></p>
+              <p><span>Cumulative Paid</span><strong>{formatMoney(printableReceipt.cumulativePaidMinor, printableReceipt.currency)}</strong></p>
+              <p><span>Remaining Balance</span><strong>{formatMoney(printableReceipt.remainingBalanceMinor, printableReceipt.currency)}</strong></p>
             </div>
           </article>
         ) : null}
