@@ -90,7 +90,7 @@ function App() {
   const [paymentReference, setPaymentReference] = useState('')
   const [paymentIntent, setPaymentIntent] = useState<'deposit' | 'full' | null>(null)
   const [mobileEditorSection, setMobileEditorSection] = useState<
-    'business' | 'invoice' | 'receipt'
+    'business' | 'invoice' | 'payment' | 'receipt'
   >('invoice')
   const [isPhoneViewport, setIsPhoneViewport] = useState(() =>
     window.matchMedia('(max-width: 700px)').matches,
@@ -486,10 +486,10 @@ function App() {
     setMobileEditorSection('receipt')
   }
 
-  const finalizeReceipt = (): void => {
+  const finalizeReceipt = (): string | null => {
     if (!pendingReceipt) {
       setFormError('Create a payment draft in the Invoice tab first.')
-      return
+      return null
     }
 
     const receiptNumber = receiptNumberFromSeq(
@@ -536,8 +536,17 @@ function App() {
     setPaymentReference('')
     setPaymentIntent(null)
     setPendingReceipt(null)
-    setMobileEditorSection('invoice')
+    setMobileEditorSection('payment')
     void updateAndSave(next)
+    return receipt.id
+  }
+
+  const saveReceiptPdf = (): void => {
+    const receiptId = finalizeReceipt()
+    if (!receiptId) {
+      return
+    }
+    startPrint({ kind: 'receipt', id: receiptId })
   }
 
   const filteredInvoices = useMemo(() => {
@@ -602,7 +611,7 @@ function App() {
     setPaymentIntent(preset)
     setFormError(null)
     if (preset === 'full') {
-      setPaymentAmountInput(getSuggestedPaymentAmount(totals.balanceDueMinor, preset))
+      setPaymentAmountInput((totals.balanceDueMinor / 100).toFixed(2))
       return
     }
 
@@ -686,6 +695,13 @@ function App() {
                 onClick={() => setMobileEditorSection('invoice')}
               >
                 Invoice
+              </button>
+              <button
+                type="button"
+                className={mobileEditorSection === 'payment' ? 'secondary active-choice' : 'secondary'}
+                onClick={() => setMobileEditorSection('payment')}
+              >
+                Payment
               </button>
               <button
                 type="button"
@@ -776,6 +792,13 @@ function App() {
                     <button
                       type="button"
                       className="secondary"
+                      onClick={() => setActiveView('dashboard')}
+                    >
+                      Back: Dashboard
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
                       onClick={() => setMobileEditorSection('invoice')}
                     >
                       Next: Invoice
@@ -805,24 +828,6 @@ function App() {
               onChange={(event) => updateInvoiceField('customerName', event.target.value)}
               maxLength={200}
               required
-            />
-          </label>
-
-          <label>
-            Customer Email
-            <input
-              value={activeInvoice.customerEmail}
-              onChange={(event) => updateInvoiceField('customerEmail', event.target.value)}
-              maxLength={200}
-            />
-          </label>
-
-          <label>
-            Issue Date
-            <input
-              type="date"
-              value={activeInvoice.issueDate}
-              onChange={(event) => updateInvoiceField('issueDate', event.target.value)}
             />
           </label>
 
@@ -894,15 +899,29 @@ function App() {
             ))}
           </datalist>
 
-          <label>
-            Notes
-            <textarea
-              value={activeInvoice.notes}
-              onChange={(event) => updateInvoiceField('notes', event.target.value)}
-              maxLength={2000}
-            />
-          </label>
+            {isPhoneViewport ? (
+              <div className="flow-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setMobileEditorSection('business')}
+                >
+                  Back: Business
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setMobileEditorSection('payment')}
+                >
+                  Next: Payment
+                </button>
+              </div>
+            ) : null}
+              </>
+            )}
 
+            {isPhoneViewport && mobileEditorSection !== 'payment' ? null : (
+              <>
             <h3>Payment</h3>
             <div className="payment-presets">
               <button
@@ -972,25 +991,18 @@ function App() {
             ) : null}
 
             <div className="form-actions bottom-actions">
-              <button type="button" onClick={createPendingReceipt}>
-                Save Payment Draft
-              </button>
               {paymentIntent === 'full' ? (
                 <button
                   type="button"
                   className="secondary"
-                  onClick={createPendingReceipt}
+                  onClick={() => {
+                    updateInvoiceRecord((invoice) => ({ ...invoice, manualStatus: 'Sent' }))
+                    createPendingReceipt()
+                  }}
                 >
                   Proceed To Receipt
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => updateInvoiceRecord((invoice) => ({ ...invoice, manualStatus: 'Sent' }))}
-              >
-                Save Invoice Record
-              </button>
               <button type="button" className="secondary" onClick={() => startPrint({ kind: 'invoice', id: activeInvoice.id })}>
                 Save Invoice PDF
               </button>
@@ -1010,7 +1022,15 @@ function App() {
                 <button
                   type="button"
                   className="secondary"
+                  onClick={() => setMobileEditorSection('invoice')}
+                >
+                  Back: Invoice
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
                   onClick={() => {
+                    updateInvoiceRecord((invoice) => ({ ...invoice, manualStatus: 'Sent' }))
                     if (!pendingReceipt) {
                       createPendingReceipt()
                       return
@@ -1022,11 +1042,16 @@ function App() {
                 </button>
               </div>
             ) : null}
+              </>
+            )}
+
             {!isPhoneViewport || mobileEditorSection === 'receipt' ? (
               <>
                 <h3>Receipt</h3>
                 {pendingReceipt ? (
                   <div className="receipt-draft">
+                    <p><strong>Subtotal:</strong> {formatMoney(totals.subtotalMinor, activeInvoice.currency)}</p>
+                    <p><strong>Total:</strong> {formatMoney(totals.totalMinor, activeInvoice.currency)}</p>
                     <p><strong>Invoice:</strong> {pendingReceipt.invoiceNumber}</p>
                     <p><strong>Date:</strong> {pendingReceipt.payment.paymentDate}</p>
                     <p><strong>Method:</strong> {pendingReceipt.payment.method}</p>
@@ -1034,40 +1059,25 @@ function App() {
                     <p><strong>Cumulative Paid:</strong> {formatMoney(pendingReceipt.cumulativePaidMinor, pendingReceipt.currency)}</p>
                     <p><strong>Balance Due:</strong> {formatMoney(pendingReceipt.remainingBalanceMinor, pendingReceipt.currency)}</p>
                     <div className="form-actions">
-                      <button type="button" onClick={finalizeReceipt}>
-                        Create Receipt
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setMobileEditorSection('payment')}
+                      >
+                        Back: Payment
                       </button>
-                      {isPhoneViewport ? (
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => setMobileEditorSection('invoice')}
-                        >
-                          Back To Invoice
-                        </button>
-                      ) : null}
+                      <button type="button" onClick={saveReceiptPdf}>
+                        Save Receipt PDF
+                      </button>
                     </div>
-                    {isPhoneViewport ? (
-                      <div className="flow-actions">
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => setActiveView('dashboard')}
-                        >
-                          Next: Dashboard
-                        </button>
-                      </div>
-                    ) : null}
                   </div>
                 ) : (
                   <p className="payment-hint">
-                    No pending receipt yet. Fill payment in Invoice tab, then Save Payment Draft.
+                    No pending receipt yet. Complete payment and tap Next: Receipt.
                   </p>
                 )}
               </>
             ) : null}
-              </>
-            )}
           </form>
 
           {!isPhoneViewport || mobileEditorSection === 'receipt' ? (
@@ -1105,14 +1115,6 @@ function App() {
                 <div>
                   <span>Subtotal</span>
                   <strong>{formatMoney(totals.subtotalMinor, activeInvoice.currency)}</strong>
-                </div>
-                <div>
-                  <span>Discount</span>
-                  <strong>-{formatMoney(totals.discountMinor, activeInvoice.currency)}</strong>
-                </div>
-                <div>
-                  <span>Tax</span>
-                  <strong>{formatMoney(totals.taxMinor, activeInvoice.currency)}</strong>
                 </div>
                 <div>
                   <span>Total</span>
