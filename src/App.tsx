@@ -349,24 +349,19 @@ function App() {
   }
 
   const createInvoice = (): void => {
-    const today = todayLocalIso()
+    const seedInvoice = createInitialState(state.business).invoices[0]
     const number = invoiceNumberFromSeq(state.business.invoicePrefix, state.nextInvoiceSeq)
+    const now = nowIso()
     const newInvoice = sanitizeInvoiceRecord({
-      ...activeInvoice,
+      ...seedInvoice,
       id: crypto.randomUUID(),
       number,
-      issueDate: today,
-      dueDate: today,
+      currency: state.business.currency,
+      manualStatus: 'Draft',
       amountPaidMinor: 0,
       payments: [],
-      manualStatus: 'Draft',
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
-      customerName: '',
-      customerAddress: '',
-      customerEmail: '',
-      customerPhone: '',
-      notes: '',
+      createdAt: now,
+      updatedAt: now,
     })
 
     const next = {
@@ -375,6 +370,16 @@ function App() {
       activeInvoiceId: newInvoice.id,
       nextInvoiceSeq: state.nextInvoiceSeq + 1,
     }
+
+    setFormError(null)
+    setPaymentAmountInput('')
+    setPaymentMethod('bank_transfer')
+    setPaymentDate(todayLocalIso())
+    setPaymentReference('')
+    setPaymentIntent(null)
+    setPendingReceipt(null)
+    setLineDrafts({})
+    setMobileEditorSection('invoice')
     void updateAndSave(next)
   }
 
@@ -906,7 +911,12 @@ function App() {
 
             {isPhoneViewport && mobileEditorSection !== 'invoice' ? null : (
               <>
-                <h2 className="section-heading">Invoices</h2>
+                <div className="invoice-head-row">
+                  <h2 className="section-heading">Invoices</h2>
+                  <button type="button" className="secondary" onClick={createInvoice}>
+                    New Invoice
+                  </button>
+                </div>
 
           <label>
             Invoice Number
@@ -1124,10 +1134,7 @@ function App() {
                 </button>
               ) : null}
               <button type="button" className="secondary" onClick={() => startPrint({ kind: 'invoice', id: activeInvoice.id })}>
-                Generate Invoice Receipt
-              </button>
-              <button type="button" onClick={createInvoice}>
-                New Invoice
+                Generate Invoice
               </button>
               <button type="button" onClick={duplicateInvoice}>
                 Duplicate
